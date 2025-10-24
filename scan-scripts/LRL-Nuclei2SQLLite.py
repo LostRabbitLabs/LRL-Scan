@@ -4,52 +4,7 @@ import sqlite3
 import sys
 import time
 
-# Create database
-def create_database(db_name):
-	conn = sqlite3.connect(db_name)
-	c = conn.cursor()
-	c.execute('''CREATE TABLE IF NOT EXISTS findings
-		(id INTEGER PRIMARY KEY AUTOINCREMENT,
-		protocol TEXT,
-		ip TEXT,
-		host TEXT,
-		port TEXT,
-		cve_id TEXT,
-		cpe_id TEXT,
-		cwe_id TEXT,
-		cvss_metrics TEXT,
-		cvss_score TEXT,
-		affected_resource TEXT,
-		severity TEXT,
-		cve_references TEXT,
-		remediation TEXT,
-		name TEXT,
-		tool_name TEXT)''')
-	conn.commit()
-	return conn
-
-def insert_data(conn, findings):
-	c = conn.cursor()
-	for finding in findings:
-		c.execute("""
-			INSERT INTO findings (
-				protocol, ip, host, port, cve_id, cpe_id, 
-				cwe_id, cvss_metrics, cvss_score, affected_resource, 
-				severity, cve_references, 
-				remediation, name, tool_name
-			) VALUES (
-				?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-			)
-			""", 
-			(
-				finding['protocol'], finding['ip'], finding['host'], finding['port'],
-				finding['cve_id'], finding['cpe_id'], finding['cwe_id'], finding['cvss_metrics'],
-				finding['cvss_score'], finding['affected_resource'], finding['severity'],
-				finding['cve_references'], finding['remediation'], finding['name'], finding['tool_name']
-			)
-		)
-	conn.commit()
-
+# Parse Nuclei JSON Results
 def parse_results(data):
 	# Iterate through findings
 	def join_if_list(data, seperator=';'):
@@ -83,14 +38,96 @@ def parse_results(data):
 			findings.append(finding)
 	return findings
 
-# Run Nuclei
-command = f"nuclei -l {sys.argv[1]}/scan-targets.txt -rl 100 -je {sys.argv[1]}/ALL-RESULTS/nuclei.json >> {sys.argv[1]}/ALL-RESULTS/nuclei.txt"
-os.system(command)
+def insert_data(conn, findings, host_ids, scan_id):
+	c = conn.cursor()
+	for host_id in host_ids:
+		for finding in findings:
+			c.execute("""
+				INSERT INTO findings (
+					host_id, scan_id, protocol, ip, host,
+					port, cve_id, cpe_id, cwe_id, cvss_metrics,
+            		cvss_score, affected_resource, severity, cve_references,
+            		remediation, name, tool_name
+				) VALUES (
+					?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+				)
+				""",
+				(
+					host_id, scan_id, finding['protocol'], finding['ip'], finding['host'], finding['port'],
+					finding['cve_id'], finding['cpe_id'], finding['cwe_id'], finding['cvss_metrics'],
+					finding['cvss_score'], finding['affected_resource'], finding['severity'],
+					finding['cve_references'], finding['remediation'], finding['name'], finding['tool_name']
+				)
+			)
+		conn.commit()
 
-json_file = f"{sys.argv[1]}/ALL-RESULTS/nuclei.json"
-with open(json_file, 'r') as f:
-	data = json.load(f)
+conn = sqlite3.connect(f"{sys.argv[1]}/nmap-did-what/data/nmap_results.db")
+c = conn.cursor()
 
-conn = create_database(f"{sys.argv[1]}/nmap-did-what/data/nmap_results.db")
-findings = parse_results(data)
-insert_data(conn, findings)
+scan_id = ""
+try: # Get the latest scan_id
+	c.execute('''
+		SELECT id FROM scans ORDER BY id DESC LIMIT 1
+	''')
+	sid = c.fetchone()
+	if sid:
+		scan_id = sid[0]
+except:
+	pass
+
+hostname_dict = {}
+try: # Try to gather hostnames, host_ids
+	c.execute('''
+		SELECT hostname, GROUP_CONCAT(id) AS host_ids
+		FROM hosts
+		WHERE scan_id = ? AND hostname != ''
+		GROUP BY hostname
+	''', (int(scan_id),))
+	results = c.fetchall()
+	hostname_dict = {
+		hostname: [int(id) for id in host_ids.split(',')]
+		for hostname, host_ids in results
+	}
+except:
+	pass
+
+ips_dict = {}
+try: # Try to gather ips, host_ids
+	c.execute('''
+		SELECT ip, GROUP_CONCAT(id) AS host_ids
+		FROM hosts
+		WHERE scan_id = ? GROUP BY ip
+	''', (int(scan_id),))
+	results = c.fetchall()
+	ips_dict = {
+		ip: [int(id) for id in host_ids.split(',')]
+		for ip, host_ids in results
+	}
+except:
+	pass
+
+# Run Nuclei for each ip address
+for hostname, host_ids in hostname_dict.items():
+	command = f"nuclei -u {hostname} -rl 100 -je {sys.argv[1]}/ALL-RESULTS/nuclei-{hostname}.json >> {sys.argv[1]}/ALL-RESULTS/nuclei-{hostname}.txt"
+	os.system(command)
+	json_file = f"{sys.argv[1]}/ALL-RESULTS/nuclei-{hostname}.json"
+	try:
+		with open(json_file, 'r') as f:
+			data = json.load(f)
+		findings = parse_results(data)
+		insert_data(conn, findings, host_ids, scan_id)
+	except:
+		pass
+	
+# Run Nuclei for each hostname
+for ip, host_ids in ips_dict.items():
+	command = f"nuclei -u {ip} -rl 100 -je {sys.argv[1]}/ALL-RESULTS/nuclei-{ip}.json >> {sys.argv[1]}/ALL-RESULTS/nuclei-{ip}.txt"
+	os.system(command)
+	json_file = f"{sys.argv[1]}/ALL-RESULTS/nuclei-{ip}.json"
+	try:
+		with open(json_file, 'r') as f:
+			data = json.load(f)
+		findings = parse_results(data)
+		insert_data(conn, findings, host_ids, scan_id)
+	except:
+		pass

@@ -15,6 +15,9 @@ from ipwhois import IPWhois
 from packaging import version
 from urllib.parse import quote_plus
 
+from scapy.all import *
+from ipaddress import ip_address
+
 # PLEASE CHANGE THESE API KEYS TO YOUR OWN
 NIST_NVD_KEY = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 IPINFO_TOKEN = "xxxxxxxxxxxxxx"
@@ -181,6 +184,46 @@ def parseCpes(cpestr):
     else:
         return cpeResults[cpestr]
 
+# MDNS Lookup function
+def mdns_hostname_lookup(ipaddr): # Returns string
+    ip = ip_address(ipaddr).reverse_pointer
+
+    # Start AsyncSniffer
+    newfilter = "port 53 or port 5353 and src host " + ipaddr
+    a = AsyncSniffer(filter=newfilter)
+    a.start()
+
+    # Send reverse DNS query via multicast DNS (mDNS)
+    send(IP()/UDP(dport=5353)/DNS(rd=1,qd=DNSQR(qname=ip, qtype='PTR')),verbose=False)
+    time.sleep(.6)
+    results = a.stop()
+    try:
+        if results[0].haslayer(DNS) and results[0][DNS].ancount:
+            return str(results[0][DNS].an.rdata.decode().rstrip('.'))
+        else:
+            return ""
+    except:
+        return ""
+
+# RFC1918 address check function (Returns Boolean)
+def is_rfc1918(ip):
+    parts = ip.split('.')
+    if len(parts) != 4:
+        return False
+    try:
+        octets = [int(part) for part in parts]
+    except ValueError:
+        return False
+    if any(octet < 0 or octet > 255 for octet in octets):
+        return False
+    if octets[0] == 10: # 10.0.0.0-10.255.255.255
+        return True
+    if octets[0] == 192 and octets[1] == 168: # 192.168.0.0-192.168.255.255
+        return True
+    if octets[0] == 172 and 16 <= octets[1] <= 31: # 172.16.0.0-172.31.255.255
+        return True
+    return False # Catch all case
+
 def parse_nmap_xml(xml_file, lookup_file):
     tree = ET.parse(xml_file)
     root = tree.getroot()
@@ -209,21 +252,28 @@ def parse_nmap_xml(xml_file, lookup_file):
         total_hosts += 1
         ip = host.find('address').get('addr', '')
 
-        # Get Host ASN Infos
+        # If host is RFC1918, then get its MDNS hostname
+        mdns_hostname = ""
+        if is_rfc1918(ip):
+            print(f"Performing MDNS Lookup for {ip}")
+            mdns_hostname = mdns_hostname_lookup(ip)
+
+        # Get Host ASN Infos (CHANGE TO NON-RFC 1918 addresses only to save API keys)
         base_url = f'https://ipinfo.io/{ip}/json'
         tokens = [None, IPINFO_TOKEN]
         asn_data = {}
-        for token in tokens:
-            try:
-                murl = base_url if token is None else f'{base_url}?token={token}'
-                response = requests.get(murl)
-                if response.status_code == 200:
-                    asn_data = response.json()
-                    break # This means the token worked, so no need to try the next
-                elif response.status_code != 429:
-                    break # Non-rate limiting error, so break out
-            except:
-                continue 
+        if not is_rfc1918(ip): # Don't waste API calls for RFC1918 addresses
+            for token in tokens:
+                try:
+                    murl = base_url if token is None else f'{base_url}?token={token}'
+                    response = requests.get(murl)
+                    if response.status_code == 200:
+                        asn_data = response.json()
+                        break # This means the token worked, so no need to try the next
+                    elif response.status_code != 429:
+                        break # Non-rate limiting error, so break out
+                except:
+                    continue
 
         # Extract our values
         asn_country = asn_data.get("country", "")
@@ -461,6 +511,7 @@ def parse_nmap_xml(xml_file, lookup_file):
         hosts.append({
             'ip': ip,
             'hostname': hostname,
+            'mdns_hostname': mdns_hostname,
             'domain_asnid': domain_asnid,
             'asn_country': asn_country,
             'asn_org': asn_org,
@@ -493,69 +544,7 @@ def parse_nmap_xml(xml_file, lookup_file):
 
     return scan, hosts
 
-def create_database(db_name):
-    conn = sqlite3.connect(db_name)
-    c = conn.cursor()
-
-    c.execute('''CREATE TABLE IF NOT EXISTS scans
-                 (id INTEGER PRIMARY KEY AUTOINCREMENT,
-                 nmap_version TEXT,
-                 command_line TEXT,
-                 start_time INTEGER,
-                 elapsed_time TEXT,
-                 total_hosts INTEGER,
-                 total_open_ports INTEGER)''')
-    
-    c.execute('''CREATE TABLE IF NOT EXISTS hosts
-                 (id INTEGER PRIMARY KEY AUTOINCREMENT,
-                 scan_id INTEGER,
-                 ip TEXT,
-                 domain_asnid TEXT,
-                 asn_country TEXT,
-                 asn_org TEXT,
-                 asn_region TEXT,
-                 asn_city TEXT,
-                 asn_lat TEXT,
-                 asn_long TEXT,
-                 hostname TEXT,
-                 macaddr TEXT,
-                 vendor TEXT,
-                 os TEXT,
-                 cpe TEXT,
-                 cveid_host TEXT,
-                 ports_tested INTEGER,
-                 ports_open INTEGER,
-                 ports_closed INTEGER,
-                 ports_filtered INTEGER,
-                 start_time INTEGER,
-                 end_time INTEGER,
-                 FOREIGN KEY (scan_id) REFERENCES scans (id))''')
-    
-    c.execute('''CREATE TABLE IF NOT EXISTS ports
-                 (id INTEGER PRIMARY KEY AUTOINCREMENT,
-                 scan_id INTEGER,
-                 host_id INTEGER,
-                 port TEXT,
-                 protocol TEXT,
-                 state TEXT,
-                 service_name TEXT,
-                 service_info TEXT,
-                 cpe_port TEXT,
-                 cveid_port TEXT,
-                 cveid_highestseverity TEXT,
-                 cveid_references TEXT,
-                 http_title TEXT,
-                 ssl_common_name TEXT,
-                 ssl_issuer TEXT,
-                 ssl_versions TEXT,
-                 is_http BOOLEAN,
-                 FOREIGN KEY (scan_id) REFERENCES scans (id),
-                 FOREIGN KEY (host_id) REFERENCES hosts (id))''')
-    
-    conn.commit()
-    return conn
-
-def insert_data(conn, scan, hosts):
+def insert_data(conn, scan, hosts, protocol):
     c = conn.cursor()
     c.execute("INSERT INTO scans (nmap_version, command_line, start_time, elapsed_time, total_hosts, total_open_ports) VALUES (?, ?, ?, ?, ?, ?)",
               (scan['nmap_version'], scan['command_line'], scan['start_time'], scan['elapsed_time'], scan['total_hosts'], scan['total_open_ports']))
@@ -564,12 +553,11 @@ def insert_data(conn, scan, hosts):
     for host in hosts:
         c.execute("""
             INSERT INTO hosts (
-                scan_id, ip, domain_asnid, asn_country, asn_org,
-                asn_region, asn_city, asn_lat, asn_long, hostname,
-                macaddr, vendor, os, cpe, cveid_host, ports_tested,
-                ports_open, ports_closed, ports_filtered, start_time, end_time
+                scan_id, ip, domain_asnid, asn_country, asn_org, asn_region, asn_city, asn_lat, asn_long,
+                hostname, mdns_hostname, macaddr, vendor, os, cpe, cveid_host, protocol, ports_tested, ports_open,
+                ports_closed, ports_filtered, start_time, end_time
             ) VALUES (
-                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
             )
             """,
             (
@@ -583,11 +571,13 @@ def insert_data(conn, scan, hosts):
                 host['asn_lat'],
                 host['asn_long'],
                 host['hostname'],
+                host['mdns_hostname'],
                 host['macaddr'],
                 host['vendor'],
                 host['os'],
                 host['cpe'],
                 host['cveid_host'],
+                protocol,
                 host['ports_tested'],
                 host['ports_open'],
                 host['ports_closed'],
@@ -632,14 +622,15 @@ def main():
     parser.add_argument("-xml", "--xml_file", required=True, help="Path to the nmap scan output XML file")
     parser.add_argument("-db", "--db_name", required=True, help="Path for the outputted SQLite database file")
     parser.add_argument("-lf", "--lookup_file", required=True, help="Path for the nmap-mac-prefixes.txt lookup file")
+    parser.add_argument("-pr", "--protocol", required=True, help="Protocol of Nmap scan file provided")
     args = parser.parse_args()
 
     # Parse Nmap Output and perform lookups
     scan, hosts = parse_nmap_xml(args.xml_file, args.lookup_file)
 
     # Write to the DB
-    conn = create_database(args.db_name)
-    insert_data(conn, scan, hosts)
+    conn = sqlite3.connect(args.db_name)
+    insert_data(conn, scan, hosts, args.protocol)
     conn.close()
 
     # Print closing message

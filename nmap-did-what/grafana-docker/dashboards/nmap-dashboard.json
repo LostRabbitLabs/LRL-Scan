@@ -861,6 +861,18 @@
                 "value": 290
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "findings"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
           }
         ]
       },
@@ -883,9 +895,9 @@
             "type": "frser-sqlite-datasource",
             "uid": "P2D2EEF3E092AF52B"
           },
-          "queryText": "SELECT \n\th.ip,\n\th.hostname,\n\th.os,\n\th.ports_open,\n\tp.protocol,\n\th.domain_asnid AS asnid,\n\th.asn_country,\n\th.vendor,\n\th.macaddr\nFROM hosts h\nJOIN ports p ON p.host_id = h.id\nWHERE ports_open > 0 AND start_time >= 1758473249822 AND end_time < 1761065249822\nGROUP BY h.id, h.ip, h.hostname, h.ports_open, h.domain_asnid, h.asn_country, h.vendor, h.macaddr",
+          "queryText": "SELECT\n\th.ip,\n\th.hostname,\n\th.mdns_hostname,\n\tCOUNT(f.name) AS findings,\n\th.os,\n\th.ports_open,\n\th.protocol,\n\th.domain_asnid AS asnid,\n\th.asn_country,\n\th.vendor,\n\th.macaddr\nFROM hosts h\nLEFT JOIN findings f ON f.host_id = h.id\nWHERE ports_open > 0 AND start_time >= $__from AND end_time < $__to\nGROUP BY \n\th.id, h.ip, h.hostname,\n\th.mdns_hostname, h.ports_open, h.domain_asnid,\n\th.asn_country, h.vendor, h.macaddr",
           "queryType": "table",
-          "rawQueryText": "SELECT \n\th.ip,\n\th.hostname,\n\th.os,\n\th.ports_open,\n\tp.protocol,\n\th.domain_asnid AS asnid,\n\th.asn_country,\n\th.vendor,\n\th.macaddr\nFROM hosts h\nJOIN ports p ON p.host_id = h.id\nWHERE ports_open > 0 AND start_time >= $__from AND end_time < $__to\nGROUP BY h.id, h.ip, h.hostname, h.ports_open, h.domain_asnid, h.asn_country, h.vendor, h.macaddr",
+          "rawQueryText": "SELECT\n\th.ip,\n\th.hostname,\n\th.mdns_hostname,\n\tCOUNT(f.name) AS findings,\n\th.os,\n\th.ports_open,\n\th.protocol,\n\th.domain_asnid AS asnid,\n\th.asn_country,\n\th.vendor,\n\th.macaddr\nFROM hosts h\nLEFT JOIN findings f ON f.host_id = h.id\nWHERE ports_open > 0 AND start_time >= $__from AND end_time < $__to\nGROUP BY \n\th.id, h.ip, h.hostname,\n\th.mdns_hostname, h.ports_open, h.domain_asnid,\n\th.asn_country, h.vendor, h.macaddr",
           "refId": "A",
           "timeColumns": [
             "time",
@@ -1452,14 +1464,19 @@
       "options": {
         "cellHeight": "sm",
         "showHeader": true,
-        "sortBy": []
+        "sortBy": [
+          {
+            "desc": false,
+            "displayName": "severity"
+          }
+        ]
       },
       "pluginVersion": "12.2.0",
       "targets": [
         {
-          "queryText": "SELECT\r\n  tool_name,\r\n  cve_id,\r\n  name,\r\n  upper(severity) AS severity,\r\n  cvss_score,\r\n  affected_resource,\r\n  port,\r\n  ip,\r\n  host,\r\n  cpe_id,\r\n  cwe_id,\r\n  cvss_metrics,\r\n  cve_references,\r\n  remediation\r\nFROM findings",
+          "queryText": "SELECT DISTINCT\r\n\ttool_name,\r\n\tcve_id,\r\n\tname,\r\n\tupper(severity) AS severity,\r\n\tcvss_score,\r\n\taffected_resource,\r\n\tport,\r\n\tip,\r\n\thost,\r\n\tcpe_id,\r\n\tcwe_id,\r\n\tcvss_metrics,\r\n\tcve_references,\r\n\tremediation\r\nFROM findings",
           "queryType": "table",
-          "rawQueryText": "SELECT\r\n  tool_name,\r\n  cve_id,\r\n  name,\r\n  upper(severity) AS severity,\r\n  cvss_score,\r\n  affected_resource,\r\n  port,\r\n  ip,\r\n  host,\r\n  cpe_id,\r\n  cwe_id,\r\n  cvss_metrics,\r\n  cve_references,\r\n  remediation\r\nFROM findings",
+          "rawQueryText": "SELECT DISTINCT\r\n\ttool_name,\r\n\tcve_id,\r\n\tname,\r\n\tupper(severity) AS severity,\r\n\tcvss_score,\r\n\taffected_resource,\r\n\tport,\r\n\tip,\r\n\thost,\r\n\tcpe_id,\r\n\tcwe_id,\r\n\tcvss_metrics,\r\n\tcve_references,\r\n\tremediation\r\nFROM findings",
           "refId": "A",
           "timeColumns": [
             "time",

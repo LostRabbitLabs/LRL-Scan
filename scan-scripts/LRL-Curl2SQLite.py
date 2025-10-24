@@ -31,7 +31,9 @@ SELECT
     h.id as id
 FROM hosts h
 JOIN ports p ON h.id = p.host_id
-WHERE p.protocol = 'tcp' AND p.state = 'open';
+WHERE p.protocol = 'tcp' AND p.state = 'open' AND h.scan_id = (
+    SELECT id FROM scans ORDER BY id DESC LIMIT 1
+);
 """)
 hosts = cursor.fetchall()
 for host in hosts:

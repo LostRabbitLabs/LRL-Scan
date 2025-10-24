@@ -5,7 +5,7 @@
         </th>
         <th style="border: none">
             <h1> --- LRL-Scan v1.0 --- </h1>
-            <p><strong>LRL-Scan</strong> is a lightweight yet powerful Vulnerability Scanner based off of Hacker Target's <a href="https://github.com/hackertarget/nmap-did-what">'nmap-did-what'</a> project. We have added improvements to the schema, UI, and functionality by integrating SSLScan, Nuclei, NIST NVD, and more.</p>
+            <p><strong>LRL-Scan</strong> is a free open-source Vulnerability Scanner based off of Hacker Target's <a href="https://github.com/hackertarget/nmap-did-what">'nmap-did-what'</a> project. Our team has added improvements to the original schema, UI, and functionality by integrating SSLScan, Nuclei, NIST NVD lookups, and more. Perform full network, services, and vulnerability scanning on your network and discover any hidden threats in your environment.</p>
             <p>Have any questions 🐇? Reach out to us at [lostrabbitlabs.com](https://lostrabbitlabs.com) or join our Discord: [https://discord.gg/A6WqsyY](https://discord.gg/A6WqsyY)</p>
         </th>
     </tr>
@@ -22,7 +22,8 @@
 * **network-discovery.sh** - Host discovery helper script
 * **lrl-scan.sh** - Main scan flow automation script
 * **Nmap Port Scan** - full port TCP scan and UDP top 1000 port scan
-* **LRL-Nmap2SQLite.py** - Nmap XML output parsing script with ASN info/NVD lookup enrichment
+* **LRL-Create-SQLite-schema.py** - Initial schema/database creation script
+* **LRL-Nmap2SQLite.py** - Nmap XML output parsing script with ASN info, mDNS, and NVD lookup enrichment
 * **LRL-Curl2SQLite.py** - HTTP/HTTPs protocol probing script for discovered ports
 * **LRL-SSLScan2SQLLite.py** - SSL scanner to identify weak crypto in use
 * **LRL-Nuclei2SQLLite.py** - Nuclei scanner and parser to identify vulnerabilities

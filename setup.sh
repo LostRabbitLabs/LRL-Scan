@@ -12,6 +12,7 @@ apt-get install -y python3 python3-pip curl nmap sslscan
 pip install ipwhois --break-system-packages
 pip install packaging --break-system-packages
 pip install urllib3 --break-system-packages
+pip install scapy --break-system-packages
 
 printf "\033[0;32mPrior to running lrlscan.sh:\n\033[0m"
 printf "Make sure to install Nuclei into PATH\n"
