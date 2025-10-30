@@ -15,6 +15,7 @@ from ipwhois import IPWhois
 from packaging import version
 from urllib.parse import quote_plus
 
+# Organize these MDNS imports
 from scapy.all import *
 from ipaddress import ip_address
 
@@ -224,7 +225,7 @@ def is_rfc1918(ip):
         return True
     return False # Catch all case
 
-def parse_nmap_xml(xml_file, lookup_file):
+def parse_nmap_xml(xml_file, lookup_file, scan_protocol):
     tree = ET.parse(xml_file)
     root = tree.getroot()
     nmap_version = root.get('version', '')
@@ -254,8 +255,9 @@ def parse_nmap_xml(xml_file, lookup_file):
 
         # If host is RFC1918, then get its MDNS hostname
         mdns_hostname = ""
-        if is_rfc1918(ip):
+        if is_rfc1918(ip) and scan_protocol.lower() == "tcp":
             print(f"Performing MDNS Lookup for {ip}")
+            subprocess.run(['nmap', '-sn', ip], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             mdns_hostname = mdns_hostname_lookup(ip)
 
         # Get Host ASN Infos (CHANGE TO NON-RFC 1918 addresses only to save API keys)
@@ -554,8 +556,9 @@ def insert_data(conn, scan, hosts, protocol):
         c.execute("""
             INSERT INTO hosts (
                 scan_id, ip, domain_asnid, asn_country, asn_org, asn_region, asn_city, asn_lat, asn_long,
-                hostname, mdns_hostname, macaddr, vendor, os, cpe, cveid_host, protocol, ports_tested, ports_open,
-                ports_closed, ports_filtered, start_time, end_time
+                hostname, mdns_hostname, macaddr, vendor, os, cpe, cveid_host, 
+                protocol, ports_tested, ports_open, ports_closed, ports_filtered, start_time,
+                end_time
             ) VALUES (
                 ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
             )
@@ -626,7 +629,7 @@ def main():
     args = parser.parse_args()
 
     # Parse Nmap Output and perform lookups
-    scan, hosts = parse_nmap_xml(args.xml_file, args.lookup_file)
+    scan, hosts = parse_nmap_xml(args.xml_file, args.lookup_file, args.protocol)
 
     # Write to the DB
     conn = sqlite3.connect(args.db_name)

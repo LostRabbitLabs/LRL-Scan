@@ -14,7 +14,7 @@ def parse_results(data):
 		finding = {}
 		info = result.get('info', '')
 		severity = info.get('severity', '')
-		if severity in ['low', 'medium', 'high', 'critical']:
+		if severity in ['info', 'low', 'medium', 'high', 'critical']:
 			finding['severity'] = severity
 			finding['ip'] = result.get('ip', '')
 			finding['host'] = result.get('host', '')
@@ -108,7 +108,7 @@ except:
 
 # Run Nuclei for each ip address
 for hostname, host_ids in hostname_dict.items():
-	command = f"nuclei -u {hostname} -rl 100 -je {sys.argv[1]}/ALL-RESULTS/nuclei-{hostname}.json >> {sys.argv[1]}/ALL-RESULTS/nuclei-{hostname}.txt"
+	command = f"nuclei -u {hostname} -rl 30 -c 5 -je {sys.argv[1]}/ALL-RESULTS/nuclei-{hostname}.json >> {sys.argv[1]}/ALL-RESULTS/nuclei-{hostname}.txt"
 	os.system(command)
 	json_file = f"{sys.argv[1]}/ALL-RESULTS/nuclei-{hostname}.json"
 	try:
@@ -121,7 +121,7 @@ for hostname, host_ids in hostname_dict.items():
 	
 # Run Nuclei for each hostname
 for ip, host_ids in ips_dict.items():
-	command = f"nuclei -u {ip} -rl 100 -je {sys.argv[1]}/ALL-RESULTS/nuclei-{ip}.json >> {sys.argv[1]}/ALL-RESULTS/nuclei-{ip}.txt"
+	command = f"nuclei -u {ip} -rl 30 -c 5 -je {sys.argv[1]}/ALL-RESULTS/nuclei-{ip}.json >> {sys.argv[1]}/ALL-RESULTS/nuclei-{ip}.txt"
 	os.system(command)
 	json_file = f"{sys.argv[1]}/ALL-RESULTS/nuclei-{ip}.json"
 	try:

@@ -72,7 +72,7 @@
         "textMode": "auto",
         "wideLayout": true
       },
-      "pluginVersion": "12.2.0",
+      "pluginVersion": "12.2.1",
       "targets": [
         {
           "datasource": {
@@ -146,7 +146,7 @@
           "sort": "none"
         }
       },
-      "pluginVersion": "12.2.0",
+      "pluginVersion": "12.2.1",
       "targets": [
         {
           "datasource": {
@@ -216,7 +216,7 @@
           "sort": "none"
         }
       },
-      "pluginVersion": "12.2.0",
+      "pluginVersion": "12.2.1",
       "targets": [
         {
           "datasource": {
@@ -306,7 +306,7 @@
           }
         ]
       },
-      "pluginVersion": "12.2.0",
+      "pluginVersion": "12.2.1",
       "targets": [
         {
           "datasource": {
@@ -377,7 +377,7 @@
         "textMode": "auto",
         "wideLayout": true
       },
-      "pluginVersion": "12.2.0",
+      "pluginVersion": "12.2.1",
       "targets": [
         {
           "datasource": {
@@ -448,7 +448,7 @@
         "textMode": "auto",
         "wideLayout": true
       },
-      "pluginVersion": "12.2.0",
+      "pluginVersion": "12.2.1",
       "targets": [
         {
           "datasource": {
@@ -519,7 +519,7 @@
         "textMode": "auto",
         "wideLayout": true
       },
-      "pluginVersion": "12.2.0",
+      "pluginVersion": "12.2.1",
       "targets": [
         {
           "datasource": {
@@ -618,7 +618,7 @@
         "xTickLabelRotation": -45,
         "xTickLabelSpacing": 0
       },
-      "pluginVersion": "12.2.0",
+      "pluginVersion": "12.2.1",
       "targets": [
         {
           "datasource": {
@@ -685,7 +685,7 @@
         "textMode": "auto",
         "wideLayout": true
       },
-      "pluginVersion": "12.2.0",
+      "pluginVersion": "12.2.1",
       "targets": [
         {
           "datasource": {
@@ -888,16 +888,16 @@
         "showHeader": true,
         "sortBy": []
       },
-      "pluginVersion": "12.2.0",
+      "pluginVersion": "12.2.1",
       "targets": [
         {
           "datasource": {
             "type": "frser-sqlite-datasource",
             "uid": "P2D2EEF3E092AF52B"
           },
-          "queryText": "SELECT\n\th.ip,\n\th.hostname,\n\th.mdns_hostname,\n\tCOUNT(f.name) AS findings,\n\th.os,\n\th.ports_open,\n\th.protocol,\n\th.domain_asnid AS asnid,\n\th.asn_country,\n\th.vendor,\n\th.macaddr\nFROM hosts h\nLEFT JOIN findings f ON f.host_id = h.id\nWHERE ports_open > 0 AND start_time >= $__from AND end_time < $__to\nGROUP BY \n\th.id, h.ip, h.hostname,\n\th.mdns_hostname, h.ports_open, h.domain_asnid,\n\th.asn_country, h.vendor, h.macaddr",
+          "queryText": "SELECT\n\th.ip,\n\th.hostname,\n\th.mdns_hostname,\n\tCOUNT(f.name) AS findings,\n\th.os,\n\th.ports_open,\n\th.protocol,\n\th.domain_asnid AS asnid,\n\th.asn_country,\n\th.vendor,\n\th.macaddr\nFROM hosts h\nLEFT JOIN findings f ON f.host_id = h.id\nWHERE start_time >= $__from AND end_time < $__to\nGROUP BY \n\th.id, h.ip, h.hostname,\n\th.mdns_hostname, h.ports_open, h.domain_asnid,\n\th.asn_country, h.vendor, h.macaddr",
           "queryType": "table",
-          "rawQueryText": "SELECT\n\th.ip,\n\th.hostname,\n\th.mdns_hostname,\n\tCOUNT(f.name) AS findings,\n\th.os,\n\th.ports_open,\n\th.protocol,\n\th.domain_asnid AS asnid,\n\th.asn_country,\n\th.vendor,\n\th.macaddr\nFROM hosts h\nLEFT JOIN findings f ON f.host_id = h.id\nWHERE ports_open > 0 AND start_time >= $__from AND end_time < $__to\nGROUP BY \n\th.id, h.ip, h.hostname,\n\th.mdns_hostname, h.ports_open, h.domain_asnid,\n\th.asn_country, h.vendor, h.macaddr",
+          "rawQueryText": "SELECT\n\th.ip,\n\th.hostname,\n\th.mdns_hostname,\n\tCOUNT(f.name) AS findings,\n\th.os,\n\th.ports_open,\n\th.protocol,\n\th.domain_asnid AS asnid,\n\th.asn_country,\n\th.vendor,\n\th.macaddr\nFROM hosts h\nLEFT JOIN findings f ON f.host_id = h.id\nWHERE start_time >= $__from AND end_time < $__to\nGROUP BY \n\th.id, h.ip, h.hostname,\n\th.mdns_hostname, h.ports_open, h.domain_asnid,\n\th.asn_country, h.vendor, h.macaddr",
           "refId": "A",
           "timeColumns": [
             "time",
@@ -1168,7 +1168,7 @@
         "showHeader": true,
         "sortBy": []
       },
-      "pluginVersion": "12.2.0",
+      "pluginVersion": "12.2.1",
       "targets": [
         {
           "datasource": {
@@ -1471,7 +1471,7 @@
           }
         ]
       },
-      "pluginVersion": "12.2.0",
+      "pluginVersion": "12.2.1",
       "targets": [
         {
           "queryText": "SELECT DISTINCT\r\n\ttool_name,\r\n\tcve_id,\r\n\tname,\r\n\tupper(severity) AS severity,\r\n\tcvss_score,\r\n\taffected_resource,\r\n\tport,\r\n\tip,\r\n\thost,\r\n\tcpe_id,\r\n\tcwe_id,\r\n\tcvss_metrics,\r\n\tcve_references,\r\n\tremediation\r\nFROM findings",

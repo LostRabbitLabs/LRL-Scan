@@ -14,7 +14,7 @@ echo '   / /   / /_/ / /    _____  \__ \/ ___/ __ `/ __ \'
 echo '  / /___/ _, _/ /__  /____/ ___/ / /__/ /_/ / / / /'
 echo ' /_____/_/ |_/_____/       /____/\___/\__,_/_/ /_/ '
 echo ''
-echo ' Network Scanner & Inventory Collector (v1.0) '
+echo ' Network Scanner & Inventory Collector (v1.1) '
 echo '  https://gitlab.com/lostrabbitlabs/lrl-scan   '
 echo ''
 
