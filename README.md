@@ -4,7 +4,7 @@
             <a href="https://www.lostrabbitlabs.com"><img src="https://lostrabbitlabs.com/hubfs/LRL%20logo.jpg" width="400"></a>
         </th>
         <th style="border: none">
-            <h1> --- LRL-Scan v1.0 --- </h1>
+            <h1> --- LRL-Scan v1.1 --- </h1>
             <p><strong>LRL-Scan</strong> is a free open-source Vulnerability Scanner based off of Hacker Target's <a href="https://github.com/hackertarget/nmap-did-what">'nmap-did-what'</a> project. Our team has added improvements to the original schema, UI, and functionality by integrating SSLScan, Nuclei, NIST NVD lookups, and more. Perform full network, services, and vulnerability scanning on your network and discover any hidden threats in your environment.</p>
             <p>Have any questions 🐇? Reach out to us at [lostrabbitlabs.com](https://lostrabbitlabs.com) or join our Discord: [https://discord.gg/A6WqsyY](https://discord.gg/A6WqsyY)</p>
         </th>
