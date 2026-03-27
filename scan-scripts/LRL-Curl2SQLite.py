@@ -44,6 +44,7 @@ for host in hosts:
             SET is_http = ?
             WHERE host_id = ? AND port = ?
         """, (True, host[4], host[1]))
+        os.system(f"echo 'https://{host[0]}:{host[1]}' >> {sys.argv[2]}/allurls.txt")
     else:
         if os.system(f"curl -s -m 2 http://{host[0]}:{host[1]} -o /dev/null 2>/dev/null") == 0:
             print(f"Potential web service discovered at {host[0]}:{host[1]}")
@@ -52,6 +53,7 @@ for host in hosts:
                 SET is_http = ?
                 WHERE host_id = ? AND port = ?
             """, (True, host[4], host[1]))
+            os.system(f"echo 'http://{host[0]}:{host[1]}' >> {sys.argv[2]}/allurls.txt")
 
 # Commit the changes to the table
 conn.commit()

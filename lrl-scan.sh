@@ -33,7 +33,9 @@ python3 "$mydir"/scan-scripts/LRL-Nmap2SQLite.py -xml "$mydir"/ALL-RESULTS/lrl-n
 # Perform HTTP/HTTPs Port Probing of Discovered Ports
 echo ""
 printf "\033[0;32mPERFORMING HTTP/HTTPS PROTOCOL DISCOVERY ON ALL DISCOVERED TCP PORTS\033[0m\n"
-python3 "$mydir"/scan-scripts/LRL-Curl2SQLite.py "$mydir"/nmap-did-what/data/nmap_results.db
+python3 "$mydir"/scan-scripts/LRL-Curl2SQLite.py "$mydir"/nmap-did-what/data/nmap_results.db "$mydir"/ALL-RESULTS
+sort -u "$mydir"/ALL-RESULTS/allurls.txt >> "$mydir"/ALL-RESULTS/allurls2.txt
+mv "$mydir"/ALL-RESULTS/allurls2.txt "$mydir"/ALL-RESULTS/allurls.txt
 
 # Run SSLScan on all HTTPs Ports
 echo ""
@@ -43,8 +45,8 @@ python3 "$mydir"/scan-scripts/LRL-SSLScan2SQLLite.py "$mydir"/nmap-did-what/data
 # Run Nuclei Scans
 echo ""
 printf "\033[0;32mPERFORMING NUCLEI SCANS FOR ALL TARGETS\033[0m\n"
-python3 "$mydir"/scan-scripts/LRL-Nuclei2SQLLite.py "$mydir"
-mv "$mydir"/screenshots "$mydir"/ALL-RESULTS/nuclei-screenshots
+python3 "$mydir"/scan-scripts/LRL-Nuclei2SQLLite.py "$mydir"/nmap-did-what/data/nmap_results.db "$mydir"/ALL-RESULTS
+mv "$mydir"/screenshots "$mydir"/ALL-RESULTS/nuclei-screenshots 2>/dev/null
 
 # Perform UDP top 1000 port scan
 echo ""
